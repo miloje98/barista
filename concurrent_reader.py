@@ -76,9 +76,12 @@ class ConcurrentReader(Thread):
                 memory_info = self._app_process.memory_info()
                 rss = memory_info.rss
                 vms = memory_info.vms
+                text_rss = memory_info.text_rss
+                min_flt = memory_info.min_flt
+                maj_flt = memory_info.maj_flt
                 # Interval is blocking therefore no need for sleep
                 cpu = self._app_process.cpu_percent(interval=self._polling_interval)
-                self._resources.append((time.time() * 1000, rss, vms, cpu))
+                self._resources.append((time.time() * 1000, rss, vms, cpu,text_rss,min_flt,maj_flt))
         except FileNotFoundError:
             # Process finished between `poll` call and `cpu_percent` call
             pass

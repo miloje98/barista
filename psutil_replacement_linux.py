@@ -1,4 +1,5 @@
 """Implements process management and resource utilization methods for the Linux platform."""
+import re
 from psutil_replacement_interface import ProcessInterface, MemoryInfo
 import logging as log
 import mmap
@@ -23,7 +24,25 @@ class Process(ProcessInterface):
             stat = stat.split(" ") # process information as an array
             rss = int(stat[23]) * mmap.PAGESIZE
             vms = int(stat[22])
-            return MemoryInfo(rss, vms)
+             # Extract page fault info
+            min_flt = int(stat[9])     # Minor page faults
+            maj_flt = int(stat[11])    # Major page faults
+            
+            code_rss_kb = 0
+            try:
+                with open(f"/proc/{self.pid}/smaps", "r") as smaps:
+                    current_is_exec = False
+                    for line in smaps:
+                        if re.match(r"^[0-9a-fA-F]+-[0-9a-fA-F]+ ", line):
+                            current_is_exec = 'r-xp' in line.split()[1]
+                        elif current_is_exec and line.startswith("Rss:"):
+                            code_rss_kb += int(line.split()[1])
+            except FileNotFoundError:
+                log.debug(f"/proc/{self.pid}/smaps not found")
+                pass
+            text_rss =  code_rss_kb * 1024
+
+            return MemoryInfo(rss, vms, text_rss, min_flt, maj_flt)
         except FileNotFoundError as file_not_found:
             log.debug(f"process PID not found (pid={self.pid}) as proc file '{file_not_found.filename}' does not exist")
             raise

@@ -22,7 +22,7 @@ from http.client import HTTPConnection, HTTPSConnection
 from concurrent_reader import ConcurrentReader
 from configuration import ServiceMode
 from results import results_to_csv, compile_usage_p_values, dump_result_json
-from logging_formatting import log_throughput, log_latency, log_startup, log_memory_usage, log_cpu_percent
+from logging_formatting import log_number_of_pages, log_throughput, log_latency, log_startup, log_memory_usage, log_cpu_percent
 from throughput_explorer import ThroughputExplorer
 
 
@@ -316,10 +316,10 @@ class Benchmark:
         :return: All of the data gathered by the Barista harness.
         :rtype: dict
         """
-        rss_p_values, vms_p_values, cpu_p_values = [], [], []
+        rss_p_values, vms_p_values, cpu_p_values, text_rss_p_values, min_flt_p_values, maj_flt_p_values= [], [], [], [], [], []
         usage_data = list(concurrent_reader.resources)
         if usage_data:
-            rss_p_values, vms_p_values, cpu_p_values = compile_usage_p_values(usage_data)
+            rss_p_values, vms_p_values, cpu_p_values, text_rss_p_values, min_flt_p_values, maj_flt_p_values = compile_usage_p_values(usage_data)
         return {
             "benchmark": self.config.bench_name,
             "command": sys.argv,
@@ -343,8 +343,11 @@ class Benchmark:
             },
             "resource_usage": {
                 "rss": rss_p_values,
+                "text_rss": text_rss_p_values,
                 "vms": vms_p_values,
                 "cpu": cpu_p_values,
+                "min_flt": min_flt_p_values,
+                "maj_flt": maj_flt_p_values,
                 "raw": usage_data,
             },
         }
@@ -360,17 +363,26 @@ class Benchmark:
         log.info(f"Barista report for benchmark '{self._results['benchmark']}'")
         log.info(f"Run command: python3 {' '.join(self._results['command'])}")
 
-        if self._results['resource_usage'] and (self._results['resource_usage']['rss'] or self._results['resource_usage']['vms'] or self._results['resource_usage']['cpu']):
+        if self._results['resource_usage'] and (self._results['resource_usage']['rss'] or self._results['resource_usage']['vms'] or self._results['resource_usage']['cpu'] or self._results['resource_usage']['text_rss'] or self._results['resource_usage']['min_flt'] or self._results['resource_usage']['maj_flt']):
             log.info("Resource usage results:")
             if self._results['resource_usage']['rss']:
                 log.info("\tResident Set Size:")
                 log_memory_usage(self._results['resource_usage']['rss'])
+            if self._results['resource_usage']['text_rss']:
+                log.info("\tText Resident Set Size:")
+                log_memory_usage(self._results['resource_usage']['text_rss'])
             if self._results['resource_usage']['vms']:
                 log.info("\tVirtual Memory Size:")
                 log_memory_usage(self._results['resource_usage']['vms'])
             if self._results['resource_usage']['cpu']:
                 log.info("\tSystem-wide CPU utilization:")
                 log_cpu_percent(self._results['resource_usage']['cpu'])
+            if self._results['resource_usage']['min_flt']:
+                log.info("\tMinor faults number of pages:")
+                log_number_of_pages(self._results['resource_usage']['min_flt'])
+            if self._results['resource_usage']['maj_flt']:
+                log.info("\tMajor faults number of pages:")
+                log_number_of_pages(self._results['resource_usage']['maj_flt'])
 
         if self._results['startup'] and self._results['startup']['measurements']:
             log.info("Startup results:")

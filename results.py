@@ -15,6 +15,9 @@ GENERAL_RESULTS_JSON_FILE = "barista-results.json"
 RSS_PERCENTILES = [100, 99, 98, 97, 96, 95, 90, 75, 50, 25]
 VMS_PERCENTILES = [100, 99, 98, 97, 96, 95, 90, 75, 50, 25]
 CPU_PERCENTILES = [100, 99, 98, 97, 96, 95, 90, 75, 50, 25]
+TEXT_RSS_PERCENTILES = [100, 99, 98, 97, 96, 95, 90, 75, 50, 25]
+MIN_FLT_PERCENTILES = [100, 99, 98, 97, 96, 95, 90, 75, 50, 25]
+MAJ_FLT_PERCENTILES = [100, 99, 98, 97, 96, 95, 90, 75, 50, 25]
 
 def compile_usage_p_values(usage_data):
     """Compiles percentile values for the resource usage metrics recorded during the benchmark.
@@ -34,14 +37,22 @@ def compile_usage_p_values(usage_data):
     rss_values = [datapoint[1] for datapoint in usage_data]
     vms_values = [datapoint[2] for datapoint in usage_data]
     cpu_values = [datapoint[3] for datapoint in usage_data]
+    text_rss_values = [datapoint[4] for datapoint in usage_data]
+    min_flt_values = [datapoint[5] for datapoint in usage_data]
+    maj_flt_values = [datapoint[6] for datapoint in usage_data]
 
     rss_p_values = compile_p_values(rss_values, RSS_PERCENTILES)
     rss_p_values = {percentile: p_value / (1024 * 1024) for percentile, p_value in rss_p_values.items()} # cast from bytes to megabytes
     vms_p_values = compile_p_values(vms_values, VMS_PERCENTILES)
     vms_p_values = {percentile: p_value / (1024 * 1024) for percentile, p_value in vms_p_values.items()} # cast from bytes to megabytes
     cpu_p_values = compile_p_values(cpu_values, CPU_PERCENTILES)
+    text_rss_p_values = compile_p_values(text_rss_values, TEXT_RSS_PERCENTILES)
+    text_rss_p_values = {percentile: p_value / (1024 * 1024) for percentile, p_value in text_rss_p_values.items()} # cast from bytes to megabytes
+    min_flt_p_values = compile_p_values(min_flt_values, MIN_FLT_PERCENTILES)
+    maj_flt_p_values = compile_p_values(maj_flt_values, MAJ_FLT_PERCENTILES)
+    
 
-    return rss_p_values, vms_p_values, cpu_p_values
+    return rss_p_values, vms_p_values, cpu_p_values, text_rss_p_values, min_flt_p_values, maj_flt_p_values
 
 def compile_p_values(values, percentiles):
     """Compiles percentile values from raw values.
@@ -72,10 +83,10 @@ def usage_to_csv(directory, resources):
     with open(csv_file_path, 'w', newline='\n') as file:
         writer = csv.writer(file)
 
-        writer.writerow(['time','rss_mb','vms_mb', 'cpu'])
-        for time, rss, vms, cpu in resources:
+        writer.writerow(['time','rss_mb','vms_mb', 'cpu', 'text_rss','min_flt','maj_flt'])
+        for time, rss, vms, cpu, text_rss, min_flt, maj_flt in resources:
             # cast rss and vms from bytes to megabytes
-            writer.writerow([time, rss / (1024 * 1024), vms / (1024 * 1024), cpu])
+            writer.writerow([time, rss / (1024 * 1024), vms / (1024 * 1024), cpu, text_rss/(1024*1024), min_flt, maj_flt])
 
 def results_to_csv(directory, results):
     """Writes the results of each phase of the benchmark into separate csv files.

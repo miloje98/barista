@@ -51,9 +51,12 @@ class ProcessInterface(ABC):
 
 class MemoryInfo():
     """Structure containing process memory information required by Barista such as rss (Resident Set Size) and vms (Virtual Memory Size)."""
-    def __init__(self, rss, vms):
+    def __init__(self, rss, vms, text_rss, min_flt, maj_flt):
         self._rss = rss
         self._vms = vms
+        self._text_rss = text_rss
+        self._min_flt = min_flt
+        self._maj_flt = maj_flt
 
     @property
     def rss(self):
@@ -62,3 +65,15 @@ class MemoryInfo():
     @property
     def vms(self):
         return self._vms
+    
+    @property
+    def text_rss(self):
+        return self._text_rss
+    
+    @property
+    def min_flt(self):
+        return self._min_flt
+    
+    @property
+    def maj_flt(self):
+        return self._maj_flt

@@ -50,6 +50,15 @@ def log_memory_usage(p_values):
     for percentile, score in p_values.items():
         log_aligned_datapoint(percentile, f"{score:.2f}", "MB")
 
+def log_number_of_pages(p_values):
+    """Logs the app process' memory usage.
+
+    :param dict p_values: Dictionary containing memory usage percentile values.
+    """
+    for percentile, score in p_values.items():
+        log_aligned_datapoint(percentile, f"{score:.2f}", "number_of_pages")
+
+
 def log_cpu_percent(p_values):
     """Logs the app process' cpu usage.
 
